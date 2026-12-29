@@ -53,6 +53,9 @@ services:
       redis:
         condition: service_healthy
         required: false
+      qdrant:
+        condition: service_healthy
+        required: false
     restart: unless-stopped
     healthcheck:
       # /health is public (no auth) — see silvaengine_gateway routes
