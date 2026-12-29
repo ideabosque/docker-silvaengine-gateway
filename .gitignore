@@ -14,10 +14,11 @@ data/*
 logs/*
 !logs/.gitkeep
 
-# Bundled DB host bind mounts (Neo4j / PostgreSQL / Redis data + logs)
+# Bundled DB host bind mounts (Neo4j / PostgreSQL / Redis / Qdrant data + logs)
 neo4j_data/
 postgres_data/
 postgres_logs/
+qdrant_data/
 redis_data/
 
 # Local SILVAENGINE_SRC staging dir (containers mount it at /app/src; keep dir)

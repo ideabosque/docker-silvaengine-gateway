@@ -53,6 +53,9 @@ services:
       redis:
         condition: service_healthy
         required: false
+      qdrant:
+        condition: service_healthy
+        required: false
     restart: unless-stopped
     healthcheck:
       # /health is public (no auth) — see silvaengine_gateway routes
@@ -66,7 +69,7 @@ services:
   # ── Optional bundled databases ─────────────────────────────────────────────
   # These start ONLY when their profile is active (COMPOSE_PROFILES in .env).
   # Leave COMPOSE_PROFILES empty to use external DBs; set e.g.
-  # COMPOSE_PROFILES=neo4j,postgres to bring them up. Settings mirror
+  # COMPOSE_PROFILES=neo4j,postgres,qdrant to bring them up. Settings mirror
   # ../docker-neo4j and ../docker-postgresql.
 
   # Knowledge Graph Engine backend. When enabled, set neo4j_uri=bolt://neo4j:7687
@@ -92,6 +95,31 @@ services:
     restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:7474 >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  # Vector store for the Agentic Knowledge Engine. When enabled, set
+  # qdrant_url=http://qdrant:6333 in .env. The bundled service runs without an
+  # API key.
+  qdrant:
+    image: qdrant/qdrant:${QDRANT_VERSION:-v1.21.0}
+    container_name: ${QDRANT_CONTAINER_NAME:-silvaengine-qdrant}
+    profiles: ["qdrant"]
+    ports:
+      - "${QDRANT_PORT:-6333}:6333"
+    volumes:
+      # Host bind mount, same layout as the neo4j service. QDRANT_HOST_DIR in .env.
+      - ${QDRANT_HOST_DIR:-./qdrant_data}/storage:/qdrant/storage
+    restart: unless-stopped
+    healthcheck:
+      # The image has bash but no curl or wget, so bash sends the request.
+      test:
+        - CMD
+        - bash
+        - -c
+        - exec 3<>/dev/tcp/127.0.0.1/6333 && printf 'GET /readyz HTTP/1.0\r\n\r\n' >&3 && head -n1 <&3 | grep -q ' 200 '
       interval: 15s
       timeout: 10s
       retries: 5
